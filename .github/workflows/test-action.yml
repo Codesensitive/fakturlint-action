@@ -1,0 +1,39 @@
+name: Test FakturLint Action
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate-sample:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate valid XRechnung 3.0.2 sample (pretty)
+        id: pretty
+        uses: ./
+        with:
+          file: examples/valid-xrechnung.xml
+          profile: xrechnung-3.0
+          format: pretty
+          lang: de
+
+      - name: Verify verdict output
+        shell: bash
+        run: |
+          echo "Verdict: ${{ steps.pretty.outputs.verdict }}"
+          test "${{ steps.pretty.outputs.verdict }}" = "ALLOW"
+
+      - name: Validate valid XRechnung 3.0.2 sample (SARIF)
+        uses: ./
+        with:
+          file: examples/valid-xrechnung.xml
+          profile: xrechnung-3.0
+          format: sarif
+
+      - name: Explain BR-DE-15 rule (German)
+        shell: bash
+        run: node dist/bin.cjs explain BR-DE-15 --lang de

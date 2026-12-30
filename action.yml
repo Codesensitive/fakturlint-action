@@ -1,0 +1,46 @@
+name: 'FakturLint E-Invoice Validator'
+description: 'Validate EN 16931, XRechnung 3.0.2 (BR-DE-*), ZUGFeRD 2.3 (Factur-X), and Peppol BIS 3.0 invoices in CI/CD with SARIF output.'
+branding:
+  icon: 'shield'
+  color: 'green'
+inputs:
+  file:
+    description: 'Path to XML or ZUGFeRD PDF/A-3 invoice file to validate'
+    required: true
+  profile:
+    description: 'Compliance profile (en16931, xrechnung-3.0, zugferd-en16931, zugferd-xrechnung, peppol-bis-3.0)'
+    required: false
+    default: 'xrechnung-3.0'
+  format:
+    description: 'Output format: pretty, json, or sarif'
+    required: false
+    default: 'sarif'
+  lang:
+    description: 'Message language for pretty output: en or de'
+    required: false
+    default: 'en'
+outputs:
+  verdict:
+    description: 'Validation verdict: ALLOW or BLOCK'
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+    - name: Run FakturLint check
+      id: check
+      shell: bash
+      run: |
+        set +e
+        OUT=$(node "${{ github.action_path }}/dist/bin.cjs" check "${{ inputs.file }}" --profile "${{ inputs.profile }}" --format "${{ inputs.format }}" --lang "${{ inputs.lang }}")
+        STATUS=$?
+        set -e
+        printf '%s\n' "$OUT"
+        if [ "$STATUS" -eq 0 ]; then
+          echo "verdict=ALLOW" >> "$GITHUB_OUTPUT"
+        else
+          echo "verdict=BLOCK" >> "$GITHUB_OUTPUT"
+        fi
+        exit "$STATUS"
